@@ -820,8 +820,17 @@ export class Simulation {
     }
   }
 
+  private getStorage(): Storage | null {
+    try {
+      return typeof localStorage !== 'undefined' ? localStorage : null;
+    } catch {
+      return null;
+    }
+  }
+
   public save(): void {
-    if (typeof localStorage === 'undefined') return;
+    const storage = this.getStorage();
+    if (!storage) return;
     this.lastSavedAt = Date.now();
     const state: SavedState = {
       version: 1,
@@ -842,16 +851,17 @@ export class Simulation {
       lastSavedAt: this.lastSavedAt,
     };
     try {
-      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(state));
+      storage.setItem(SAVE_STORAGE_KEY, JSON.stringify(state));
     } catch {
       // Ignore storage quota errors
     }
   }
 
   public load(): void {
-    if (typeof localStorage === 'undefined') return;
+    const storage = this.getStorage();
+    if (!storage) return;
     try {
-      const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+      const raw = storage.getItem(SAVE_STORAGE_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw) as SavedState;
       if (!parsed || parsed.version !== 1) return;
@@ -909,8 +919,13 @@ export class Simulation {
   }
 
   public resetSave(): void {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem(SAVE_STORAGE_KEY);
+    const storage = this.getStorage();
+    if (storage) {
+      try {
+        storage.removeItem(SAVE_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
     }
     this.cash = STARTING_CASH;
     this.totalEarned = STARTING_CASH;
